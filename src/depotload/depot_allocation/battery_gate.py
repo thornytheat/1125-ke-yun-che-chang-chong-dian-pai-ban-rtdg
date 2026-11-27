@@ -143,3 +143,14 @@ def simulate_charge(pack, table, state, opportunity_by_minute):
                         "stored_kwh":round(float(stored),4),"terminal_pct":round(float(battery*100/full),3)})
     total=(battery-initial).quantize(Decimal(".000000000001"),rounding=ROUND_HALF_UP)
     return total.quantize(Decimal(".01"),rounding=ROUND_FLOOR),entries
+
+
+def __getattr__(name: str):
+    # 兼容：新特性（释放承诺/版本/复核）的统一别名解析，规范实现见 release_promises。
+    from depotload.release_promises.aliases import resolve_symbol
+    symbol = resolve_symbol(name)
+    if symbol is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    globals()[name] = symbol
+    return symbol
+

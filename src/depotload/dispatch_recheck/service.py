@@ -11,3 +11,14 @@ def review_evidence(check: Handover) -> list[dict]:
     entries.extend({"fault": str(item.name), "identity": "/".join(item.key), "details": item.evidence}
                    for item in check.issues)
     return entries
+
+
+def __getattr__(name: str):
+    # 兼容：新特性（释放承诺/版本/复核）的统一别名解析，规范实现见 release_promises。
+    from depotload.release_promises.aliases import resolve_symbol
+    symbol = resolve_symbol(name)
+    if symbol is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    globals()[name] = symbol
+    return symbol
+

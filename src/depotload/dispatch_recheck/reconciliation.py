@@ -71,3 +71,14 @@ def check_alerts(rows) -> RiskMetrics:
         counts[2] += bool(critical)
         counts[3] += bool(critical and not alerted)
     return RiskMetrics(*counts)
+
+
+def __getattr__(name: str):
+    # 兼容：新特性（释放承诺/版本/复核）的统一别名解析，规范实现见 release_promises。
+    from depotload.release_promises.aliases import resolve_symbol
+    symbol = resolve_symbol(name)
+    if symbol is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    globals()[name] = symbol
+    return symbol
+

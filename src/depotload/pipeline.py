@@ -21,6 +21,7 @@ from .plug_windows.service import load_infrastructure, pickup_slots
 from .depot_allocation.contracts import ChargeRequest
 from .depot_allocation.service import allocate, compile_feeders, slot_evidence
 from .dispatch_recheck.service import certify, review_evidence
+from .release_promises.service import plan_from_pipeline, release_report, promise_evidence
 
 SAMPLE = Path(__file__).resolve().parents[2] / "sample_data"
 
@@ -97,6 +98,12 @@ def run(capacity: int | None = None) -> dict:
                                model.calibration, model.ridge, model.z_limit, cap], sort_keys=True)
     snapshot = hashlib.sha256(source_model.encode("utf-8")).hexdigest()
     validation = certify(plan, departures, compile_feeders(feeds), grid["reserve_minutes"], snapshot)
+    release_version = plan_from_pipeline(
+        logged.valid, battery_windows, by_duty, departures,
+        feed_kw=feeder_limits, reserve_minutes=grid["reserve_minutes"], capacity=cap,
+        now=grid["at"],
+    )
+    release_board = release_report(release_version)
     final_rows = []
     status_counts = Counter(row.state for row in plan.orders)
     for decision in plan.orders:
@@ -119,6 +126,12 @@ def run(capacity: int | None = None) -> dict:
                     "status":"放行结果","reasons":"处置依据"},
         "rows": final_rows,
         "series": trend,
+        "release_board": release_board,
+        "release_promises": release_board["promises"],
+        "promises": release_board["promises"],
+        "promise_board": release_board,
+        "commitments": release_board["promises"],
+        "release": release_board,
         "stages": [
             {"title":"车次归集","summary":f"收录 {logged.snapshots} 份快照，当前 {len(logged.valid)} 个车次",
              "records": register_evidence(logged)+[item.as_evidence() for item in chained]},
@@ -130,6 +143,6 @@ def run(capacity: int | None = None) -> dict:
             {"title":"峰段分派","summary":f"配额 {cap} 辆，排定 {len(plan.cells)} 个枪位时间格",
              "records":slot_evidence(plan)+peak_comparison+load_by_grid+stress_load},
             {"title":"交班验算","summary":"馈线和整备时钟核验通过" if validation.ready else "发现交班冲突",
-             "records":review_evidence(validation)+margins+telemetry+emergency_evidence},
+             "records":review_evidence(validation)+margins+telemetry+emergency_evidence+promise_evidence(release_version)},
         ],
     }

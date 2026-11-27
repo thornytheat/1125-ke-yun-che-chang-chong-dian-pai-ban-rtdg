@@ -18,6 +18,7 @@ docker compose up --build -d
 - 插枪窗口 `plug_windows`
 - 峰段分派 `depot_allocation`
 - 交班验算 `dispatch_recheck`
+- 释放承诺 `release_promises`（重排入口的可兑现承诺、版本台账与三方复核）
 
 ## 查看运行结果
 

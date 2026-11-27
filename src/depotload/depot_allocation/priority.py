@@ -79,3 +79,14 @@ def plan_shift(requests, feed_kw: dict[tuple[str,int], float], limit: int,
         cells.extend(tentative)
     released = sum((cell.kwh for cell in cells), Decimal(0))
     return ShiftPlan(tuple(results), tuple(cells), released)
+
+
+def __getattr__(name: str):
+    # 兼容：新特性（释放承诺/版本/复核）的统一别名解析，规范实现见 release_promises。
+    from depotload.release_promises.aliases import resolve_symbol
+    symbol = resolve_symbol(name)
+    if symbol is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    globals()[name] = symbol
+    return symbol
+
